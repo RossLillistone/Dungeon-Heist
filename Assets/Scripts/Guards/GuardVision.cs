@@ -7,24 +7,16 @@ public class GuardVision : MonoBehaviour
     [SerializeField] private float viewAngle = 90f;
     [SerializeField] private LayerMask obstacleMask;
 
-    private Renderer bodyRenderer;
-    private Color normalColour;
-
     public bool CanSeePlayer { get; private set; }
     public float ViewDistance => viewDistance;
     public float ViewAngle => viewAngle;
     public LayerMask ObstacleMask => obstacleMask;
+    public Vector3 PlayerPosition => player.position;
 
-    private void Awake()
-    {
-        bodyRenderer = GetComponent<Renderer>();
-        normalColour = bodyRenderer.material.color;
-    }
 
     private void Update()
     {
         CanSeePlayer = CheckVision();
-        bodyRenderer.material.color = CanSeePlayer ? Color.red : normalColour;
     }
 
     private bool CheckVision()
