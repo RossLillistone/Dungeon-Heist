@@ -11,6 +11,9 @@ public class GuardVision : MonoBehaviour
     private Color normalColour;
 
     public bool CanSeePlayer { get; private set; }
+    public float ViewDistance => viewDistance;
+    public float ViewAngle => viewAngle;
+    public LayerMask ObstacleMask => obstacleMask;
 
     private void Awake()
     {
