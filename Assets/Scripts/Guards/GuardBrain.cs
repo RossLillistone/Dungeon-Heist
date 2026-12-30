@@ -11,6 +11,7 @@ public class GuardBrain : MonoBehaviour
     [SerializeField] private float spotTime = 0.8f;
     [SerializeField] private float searchTime = 3f;
     [SerializeField] private float turnSpeed = 180f;
+    [SerializeField] private float catchDistance = 1.3f;
 
     private NavMeshAgent agent;
     private GuardVision vision;
@@ -82,8 +83,17 @@ public class GuardBrain : MonoBehaviour
 
     private void UpdateChase()
     {
-        if (vision.CanSeePlayer) agent.SetDestination(lastSeen);
-        else ChangeState(State.Search);
+        if (!vision.CanSeePlayer)
+        {
+            ChangeState(State.Search);
+            return;
+        }
+
+        agent.SetDestination(lastSeen);
+
+        Vector3 toPlayer = lastSeen - transform.position;
+        toPlayer.y = 0f;
+        if (toPlayer.magnitude < catchDistance) GameManager.Instance.PlayerCaught();
     }
 
     private void UpdateSearch()
