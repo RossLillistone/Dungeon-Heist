@@ -1,0 +1,16 @@
+name: The Cellar
+hint: Stay out of the yellow light
+stone: 8A7560
+floor: 5B4C3E
+guard: 9,2 9,7 6,7 6,2 | patrol 2 chase 4 view 5 angle 80 spot 1.0
+map:
+##t####t####t##
+#E..#.........#
+#P..#.........t
+#...#..oo.....#
+#...#..oo.....#
+#..........c..#
+t...#.........#
+#...#.........#
+#...#..c...T..#
+###############

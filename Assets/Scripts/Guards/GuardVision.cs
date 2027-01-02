@@ -19,6 +19,16 @@ public class GuardVision : MonoBehaviour
     public float ViewAngle => viewAngle;
     public LayerMask ObstacleMask => obstacleMask;
     public Vector3 PlayerPosition => player.position;
+    public bool HasPlayer => player != null; // false in the main menu
+
+    // A prefab can't store a link to an object in the scene, so each guard looks
+    // the player up by tag if nobody has set it.
+    private void Awake()
+    {
+        if (player != null) return;
+        GameObject found = GameObject.FindWithTag("Player");
+        if (found != null) player = found.transform;
+    }
 
     private void Update()
     {
@@ -29,6 +39,8 @@ public class GuardVision : MonoBehaviour
     // happens when the player is already close and in front of the guard.
     private bool CheckVision()
     {
+        if (player == null) return false; // the main menu has guards but no player
+
         // Subtracting positions gives an arrow from the guard to the player.
         Vector3 toPlayer = player.position - transform.position;
         toPlayer.y = 0f; // ignore height, only the floor plan matters

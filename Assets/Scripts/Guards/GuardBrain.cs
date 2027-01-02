@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI; // NavMeshAgent, Unity's pathfinding
 
@@ -10,6 +11,7 @@ using UnityEngine.AI; // NavMeshAgent, Unity's pathfinding
 //   Chase       loses player           -> Search
 //               gets close enough      -> player is caught
 //   Search      sees player            -> Chase
+//   Patrol or Search, hears a noise    -> Search, at the noise
 //               finds nothing for 3s   -> Patrol
 //
 // Goes on: Guard (which also needs a Nav Mesh Agent and GuardVision).
@@ -17,7 +19,7 @@ public class GuardBrain : MonoBehaviour
 {
     // An enum is a fixed list of named options. It's safer than using text or
     // numbers, because a typo won't compile.
-    private enum State { Patrol, Suspicious, Chase, Search }
+    public enum State { Patrol, Suspicious, Chase, Search }
 
     [SerializeField] private Transform[] waypoints;     // his route, in order
     [SerializeField] private float patrolSpeed = 2f;
@@ -27,9 +29,17 @@ public class GuardBrain : MonoBehaviour
     [SerializeField] private float turnSpeed = 180f;    // degrees per second
     [SerializeField] private float catchDistance = 1.3f; // both capsules are 0.5 wide from the centre, so this is almost touching
 
+    [Tooltip("The part that changes colour with his mood. Empty = this object.")]
+    [SerializeField] private Renderer body;
+
+    // Every guard in the level, so Noise can tell them all when something is loud.
+    public static readonly List<GuardBrain> All = new List<GuardBrain>();
+    public State CurrentState => state; // read by GuardAlertIcon
+
+    [SerializeField] private float touchDistance = 1f;  // bump into him in any state and you're caught
+
     private NavMeshAgent agent;
     private GuardVision vision;
-    private Renderer body;
     private State state;       // what he's doing now
     private int currentIndex;  // which waypoint he's heading for
     private float timer;       // time spent on the current state's countdown
@@ -43,8 +53,11 @@ public class GuardBrain : MonoBehaviour
     {
         agent = GetComponent<NavMeshAgent>();
         vision = GetComponent<GuardVision>();
-        body = GetComponent<Renderer>();
+        if (body == null) body = GetComponent<Renderer>();
     }
+
+    private void OnEnable() => All.Add(this);
+    private void OnDisable() => All.Remove(this);
 
     // Start runs after every object's Awake, so everything is ready to use.
     private void Start()
@@ -64,6 +77,12 @@ public class GuardBrain : MonoBehaviour
     // Each frame: note where the player is, then run the current state only.
     private void Update()
     {
+        if (vision.HasPlayer && FlatDistance(vision.PlayerPosition) < touchDistance)
+        {
+            GameManager.Instance.PlayerCaught();
+            return;
+        }
+
         if (vision.CanSeePlayer) lastSeen = vision.PlayerPosition;
 
         switch (state)
@@ -120,9 +139,15 @@ public class GuardBrain : MonoBehaviour
         // Update the destination every frame, because the player keeps moving.
         agent.SetDestination(lastSeen);
 
-        Vector3 toPlayer = lastSeen - transform.position;
-        toPlayer.y = 0f; // measure along the floor only
-        if (toPlayer.magnitude < catchDistance) GameManager.Instance.PlayerCaught();
+        if (FlatDistance(lastSeen) < catchDistance) GameManager.Instance.PlayerCaught();
+    }
+
+    // Distance along the floor, ignoring any difference in height.
+    private float FlatDistance(Vector3 position)
+    {
+        Vector3 difference = position - transform.position;
+        difference.y = 0f;
+        return difference.magnitude;
     }
 
     // SEARCH: go to where the player was last seen, then spin and look around.
@@ -142,6 +167,16 @@ public class GuardBrain : MonoBehaviour
         }
     }
 
+    // Called by Noise. A guard who can already see the player ignores it, because
+    // he has something better to look at.
+    public void HearNoise(Vector3 position)
+    {
+        if (state != State.Patrol && state != State.Search) return;
+        if (state == State.Patrol) Sound.Play("Suspicious");
+        lastSeen = position;
+        ChangeState(State.Search);
+    }
+
     // The only place the state ever changes. Anything that should happen once,
     // on entering a state, goes here. Anything that happens every frame goes
     // in the Update methods above.
@@ -159,10 +194,12 @@ public class GuardBrain : MonoBehaviour
                 body.material.color = Color.white;
                 break;
             case State.Suspicious:
+                Sound.Play("Suspicious");
                 agent.ResetPath(); // forget the route, so he stops walking
                 body.material.color = Color.yellow;
                 break;
             case State.Chase:
+                Sound.Play("Alert");
                 agent.speed = chaseSpeed;
                 body.material.color = Color.red;
                 break;

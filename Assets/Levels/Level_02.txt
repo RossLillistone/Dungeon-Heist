@@ -1,0 +1,24 @@
+name: The Guardhouse
+hint: Two ways round. Watch both before you pick one
+stone: 7C7F88
+floor: 474A52
+guard: 10,2 16,2 16,6 10,6 | patrol 2 chase 4 view 5.5 angle 85 spot 0.9
+guard: 2,10 7,10 7,14 2,14 | patrol 2 chase 4 view 5.5 angle 85 spot 0.9
+guard: 16,10 11,14 | patrol 2 chase 4 view 5.5 angle 85 spot 0.9
+map:
+####t#######t######
+#E....#...........#
+#P....#...........#
+#.....#....cc.....#
+#.........oo......#
+#.....#...oo......t
+t.....#...........#
+#.....#...........#
+###..#########..###
+#.........#.......#
+#.........#.o.....#
+#...oo....#.......t
+t...oo.........o..#
+#.........#.......#
+#.........#.....T.#
+###################
